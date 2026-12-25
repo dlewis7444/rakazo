@@ -21,7 +21,7 @@ answer fetch "https://rakazo.test/rpc/voice/catalog" with 200 {"json":[]}
 answer fetch "https://rakazo.test/rpc/voice/credentials" with 200 {"json":[]}
 answer fetch "https://rakazo.test/rpc/voice/status" with 200 {"json":{"configured":false,"ready":false,"transcribe":false,"provider":null,"voiceId":""}}
 
-test "On-device dictation appends words with no transcription provider"
+test "On-device dictation appends words with no transcription provider" on web, macos, ios
   size 390x844
   prefer permission.microphone granted
   prefer permission.speech-recognition granted
@@ -51,7 +51,7 @@ test "On-device dictation appends words with no transcription provider"
   clock settle
   expect text "composer" == "Draft. Add these words."
 
-test "Discarding on-device dictation preserves the draft"
+test "Discarding on-device dictation preserves the draft" on web, macos, ios
   size 390x844
   prefer permission.microphone granted
   prefer permission.speech-recognition granted

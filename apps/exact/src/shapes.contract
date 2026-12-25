@@ -142,3 +142,7 @@ shape SpaceGone
 // One line of a Markdown table: the first is its header.
 shape RowLine
   cells: string[]
+
+// The stack stepped back to its first visit. On native hosts `go` pops to a visit beneath; on the
+// web it pushes a fresh one, so a screen that closes and goes home steps back to the root first.
+fn rootVisit(nav: Router): Router = depth(nav) <= 1 ? nav : depth(nav) == 2 ? back(nav) : depth(nav) == 3 ? back(back(nav)) : depth(nav) == 4 ? back(back(back(nav))) : depth(nav) == 5 ? back(back(back(back(nav)))) : depth(nav) == 6 ? back(back(back(back(back(nav))))) : back(back(back(back(back(back(nav))))))

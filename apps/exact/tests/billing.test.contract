@@ -31,7 +31,7 @@ test "Billing is absent on a server that does not offer it"
   clock settle
   expect tree missing "settings-billing"
 
-test "Credit purchases open checkout"
+test "Credit purchases open checkout" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/billing/purchaseCredits" with 200 {"json":{"url":"https://checkout.example/credits"}}
   type "server" "rakazo.test"
   type "email" "ada@rakazo.test"

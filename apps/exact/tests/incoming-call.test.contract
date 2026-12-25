@@ -61,7 +61,7 @@ test "A declined call disappears even when the roster still lists it"
   expect tree missing "incoming-call"
   expect tree missing "end-voice-call"
 
-test "A cancelled spoken follow-up stops waiting when its live message has no sequence"
+test "A cancelled spoken follow-up stops waiting when its live message has no sequence" on web, macos, ios
   prefer permission.microphone granted
   answer fetch "https://rakazo.test/rpc/voice/status" with 200 {"json":{"configured":true,"ready":true,"transcribe":true,"provider":"voice-fixture","voiceId":"warm"}}
   answer fetch "https://rakazo.test/rpc/aiConsent/status" with 200 {"json":{"scope":"space","version":"fixture-version","recipients":[]}}
@@ -106,7 +106,7 @@ test "A cancelled spoken follow-up stops waiting when its live message has no se
   clock data
   expect sent nextCallWaitingClip times == 1
 
-test "A failed spoken follow-up leaves the current turn waiting"
+test "A failed spoken follow-up leaves the current turn waiting" on web, macos, ios
   prefer permission.microphone granted
   answer fetch "https://rakazo.test/rpc/voice/status" with 200 {"json":{"configured":true,"ready":true,"transcribe":true,"provider":"voice-fixture","voiceId":"warm"}}
   answer fetch "https://rakazo.test/rpc/aiConsent/status" with 200 {"json":{"scope":"space","version":"fixture-version","recipients":[]}}

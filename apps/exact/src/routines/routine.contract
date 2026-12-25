@@ -1,6 +1,6 @@
-use Page, Reply, BotModel from "../shapes.contract"
+use Page, Reply, BotModel, rootVisit from "../shapes.contract"
 use ProviderStart from "../auth/shapes.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use BotEmail, ClaimedBotEmail from "../bots/shapes.contract"
 use RoutineTimezone, RoutineTiming, RoutineScheduleOptions, RoutineScheduleDraft, RoutineInterval, RoutineDraft, RoutineWatchDraft, RoutineEdit, RoutineInbound, RoutineKey from "./shapes.contract"
 use FieldFrame, FieldLabel, TextField from "../ui/fields.contract"
@@ -30,7 +30,7 @@ component RoutineScreen
   view
     column navigationKey=`${entry.id}` navigationBar="none" navigationScroll="routine-form" position="absolute" inset=0
       padding-top="env(safe-area-inset-top, 0px)" background-color="background"
-      RoutineForm(place="route", botId=botId, routineId=routineId, scheduling=scheduling, deviceZone=deviceZone, revision=revision, changed=changed,
+      RoutineForm(scope=`${entry.id}`, place="route", botId=botId, routineId=routineId, scheduling=scheduling, deviceZone=deviceZone, revision=revision, changed=changed,
         chatIds=chatIds, openMessage=openMessage, back=back)
 
 fn intervalFor(options: RoutineScheduleOptions, unit: string, amount: string): RoutineInterval = match first(options.intervals.filter(i => i.unit == unit and i.from == amount)) { case some(i) => i, case none => RoutineInterval(unit=unit, from=amount, amount=amount, amounts=[amount]) }
@@ -45,6 +45,8 @@ fn emptyDraft(): RoutineDraft = RoutineDraft(name="", prompt="", active=true, sc
 // Run now, Delete and its run history. Another member's routine is read only, with Make a copy.
 component RoutineForm
   props
+    // The navigation entry this is drawn under, so each one mounted names its own dialogs.
+    scope: string
     // Where this form is drawn ("panel" or "route"): a window can hold both, so each names its own menus.
     place: string
     botId: string
@@ -92,6 +94,7 @@ component RoutineForm
   mutation requestedCode as shape Reply then afterCode
   mutation keySignIn as shape ProviderStart then openKeySignIn
   mutation keyBrowser as shape BrowserResult
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation claimed as shape ClaimedBotEmail
   derive claimedAddress = match claimed { case some(r) => r.address, case none => "" }
   derive email = claimedAddress == "" ? inbound.email : BotEmail(inbound.email, address=claimedAddress)
@@ -244,7 +247,10 @@ component RoutineForm
       match keySignIn
         case some(result)
           if result.url != ""
-            send keyBrowser = openBrowser(url=result.url)
+            if browserStatus.available
+              send keyBrowser = openBrowser(url=result.url)
+            else
+              openURL(result.url)
         case none
   action afterKey
     if keyActive
@@ -262,7 +268,7 @@ component RoutineForm
   action leave
     if not busy
       if dirty
-        showModal(`discard-routine-${place}`)
+        showModal(`discard-routine-${place}-${scope}`)
       else
         back()
   action save
@@ -278,7 +284,7 @@ component RoutineForm
   action afterRun
     runs = runs + 1
   action askDelete
-    showModal(`delete-routine-${place}-form`)
+    showModal(`delete-routine-${place}-form-${scope}`)
   action confirmDelete
     send removed = removeRoutine(savedId)
   action afterRemove
@@ -452,18 +458,18 @@ component RoutineForm
             if savedId != ""
               RoutineRunHistory(routineId=savedId, revision=(revision + runs), chatIds=(dirty or pending(saved) or pending(removed) ? [] : chatIds),
                 openMessage=openMessage)
-      dialog id=`discard-routine-${place}` role="alertdialog" aria-label="Discard unsaved changes?"
+      dialog id=`discard-routine-${place}-${scope}` role="alertdialog" aria-label="Discard unsaved changes?"
         text "Your changes to this routine will be lost."
-        button commandfor=`discard-routine-${place}` command="close" testId="routine-keep-editing"
+        button commandfor=`discard-routine-${place}-${scope}` command="close" testId="routine-keep-editing"
           text "Keep editing"
-        button press=back destructive=true commandfor=`discard-routine-${place}` command="close" testId="routine-discard"
+        button press=back destructive=true commandfor=`discard-routine-${place}-${scope}` command="close" testId="routine-discard"
           text "Discard"
-      dialog id=`delete-routine-${place}-form` role="alertdialog" aria-label=`Delete ${d.name}?`
+      dialog id=`delete-routine-${place}-form-${scope}` role="alertdialog" aria-label=`Delete ${d.name}?`
         text "This cannot be undone."
-        button press=confirmDelete destructive=true commandfor=`delete-routine-${place}-form` command="close"
+        button press=confirmDelete destructive=true commandfor=`delete-routine-${place}-form-${scope}` command="close"
           testId="routine-delete-confirm"
           text "Delete"
-        button commandfor=`delete-routine-${place}-form` command="close"
+        button commandfor=`delete-routine-${place}-form-${scope}` command="close"
           text "Cancel"
 
 members App
@@ -506,5 +512,5 @@ members App
       nav = push(nav, path("chat", kind, id))
     else
       if not nativeBar and top(nav).name != "inbox"
-        nav = go(nav, "/")
+        nav = go(rootVisit(nav), "/")
       openHit(kind, id, messageId, "")

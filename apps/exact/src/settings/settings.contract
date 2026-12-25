@@ -88,6 +88,8 @@ component SettingsScreen
     profileChanged: action
     // The account is gone and this device signed out.
     deleted: action
+  provide
+    dialogScope = `${entry.id}`
   resource page = exactPage() as shape Page
   resource viewport = exactViewport() as shape Viewport
   resource time = exactTime() as shape Time

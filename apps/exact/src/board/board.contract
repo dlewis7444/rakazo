@@ -1,6 +1,6 @@
 // The Space's ticket board, as kanban columns or a table. A window draws the columns side by side;
 // a phone lists them as sections. A ticket opens, and its menu moves it to another column.
-use LabeledChoice, Reply from "../shapes.contract"
+use LabeledChoice, Reply, rootVisit from "../shapes.contract"
 use BoardTickets, TicketCard, ticketStatuses, ticketPriorities, choiceLabel from "./shapes.contract"
 use Segments from "../ui/segments.contract"
 use SettingsButton from "../ui/settings.contract"
@@ -193,4 +193,4 @@ members App
   action openOwnerChat(id: string)
     rememberChatPick(id)
     picked = id
-    nav = nativeBar ? push(nav, path("chat", "bot", id)) : go(nav, "/")
+    nav = nativeBar ? push(nav, path("chat", "bot", id)) : go(rootVisit(nav), "/")

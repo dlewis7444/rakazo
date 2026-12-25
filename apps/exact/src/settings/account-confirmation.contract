@@ -1,5 +1,5 @@
 use ProviderStart from "../auth/shapes.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use Reply from "../shapes.contract"
 use AccountConfirmation from "./shapes.contract"
 use SettingsButton from "../ui/settings.contract"
@@ -28,6 +28,7 @@ component AccountConfirmationForm
   mutation emailed as shape Reply then afterEmail
   mutation signIn as shape ProviderStart then afterSignIn
   mutation authBrowser as shape BrowserResult then afterAuthBrowser
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   derive proofLabel = confirmation.password ? "Password" : "Code"
   derive canConfirm = not busy and (confirmation.password ? proof != "" : codeSent and proof.trim() != "")
   derive error = confirmationError != "" ? confirmationError : problem
@@ -66,7 +67,11 @@ component AccountConfirmationForm
       let answer = match signIn { case some(value) => value, case none => ProviderStart(url="", error="") }
       confirmationError = answer.error
       if answer.url != ""
-        send authBrowser = openBrowser(url=answer.url)
+        if browserStatus.available
+          send authBrowser = openBrowser(url=answer.url)
+        else
+          openURL(answer.url)
+          afterAuthBrowser()
       else
         confirmationRequest(false)
   action afterAuthBrowser

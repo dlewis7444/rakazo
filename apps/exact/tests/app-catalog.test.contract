@@ -55,7 +55,7 @@ test "an app whose artwork does not load shows its letter"
   clock +500 real
   expect text "app-letter" == "N"
 
-test "connecting an app opens its sign-in page and shows it connected once that finishes"
+test "connecting an app opens its sign-in page and shows it connected once that finishes" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/connections/begin" with 200 {"json": {"connectionId": "n2", "authorizationUrl": "https://sign-in.rakazo.test/notes"}}
   answer fetch "https://rakazo.test/rpc/connections/complete" with 200 {"json": {"id": "n2", "connectorId": "c1", "provider": "notes", "displayName": "Notes", "status": "pending", "capabilities": [], "createdAt": "2026-01-01T09:00:00.000Z"}}
   type "server" "rakazo.test"
@@ -79,7 +79,7 @@ test "connecting an app opens its sign-in page and shows it connected once that 
   expect tree missing "app-connect-c1:notes"
   expect tree missing "apps-error"
 
-test "an app sign-in that fails stops checking and shows the refusal"
+test "an app sign-in that fails stops checking and shows the refusal" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/connections/begin" with 200 {"json": {"connectionId": "n2", "authorizationUrl": "https://sign-in.rakazo.test/notes"}}
   answer fetch "https://rakazo.test/rpc/connections/complete" with 403 {"json": {"code": "FORBIDDEN", "message": "This connection is unavailable."}}
   type "server" "rakazo.test"

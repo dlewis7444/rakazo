@@ -249,7 +249,7 @@ test "native MCP sign-in from a chat card returns to that chat" on web
   clock data
   expect tree has "connected-m2#0"
 
-test "an app is connected from its card through the browser"
+test "an app is connected from its card through the browser" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/threads/get" with 200 {"json": {"threadId": "t1", "botId": "b1", "cursor": 3, "olderCursor": null, "run": null, "activeRuns": [], "messages": [{"id": "m1", "threadId": "t1", "seq": 1, "role": "user", "runId": "r1", "createdAt": "2026-01-01T08:59:00.000Z", "blocks": [{"kind": "text", "text": "Go ahead"}]}, {"id": "m2", "threadId": "t1", "seq": 2, "role": "bot", "runId": "r1", "botId": "b1", "createdAt": "2026-01-01T09:00:00.000Z", "blocks": [{"kind": "app_connect", "connectorId": "c1", "provider": "notes", "name": "Notes", "description": "Search and edit notes.", "logo": null, "status": "pending"}]}]}}
   type "server" "rakazo.test"
   type "email" "ada@rakazo.test"

@@ -345,7 +345,7 @@ test "the model picker in chat shows the bot's model and saves a pick from its m
   clock data
   expect text "composer-thinking" == "High"
 
-test "composer model and thinking shortcuts work while typing"
+test "composer model and thinking shortcuts work while typing" on web, macos, ios
   size 402x874
   answer fetch "https://rakazo.test/rpc/me" with 200 {"json":{"userId":"u1","name":"Ada","email":"ada@rakazo.test","spaceId":"s1","defaultProvider":"acme","defaultModel":"acme-deep","chatPreferences":{"composerModelPicker":true,"streamReplies":null}}}
   answer fetch "https://rakazo.test/rpc/models/list" with 200 {"json":[{"provider":"acme","id":"acme-deep","label":"Acme: Deep","thinkingLevels":["low","medium","high"]}]}

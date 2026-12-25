@@ -1,3 +1,4 @@
+use rootVisit from "../shapes.contract"
 use SettingsButton, SettingsError from "../ui/settings.contract"
 use WebhookIdentityDestination, emptyWebhookIdentityDestination from "../thread/routine-chat-webhook.contract"
 
@@ -75,7 +76,7 @@ members App
       chooseSpace(vaultIdentity.webhook.space)
   action cancelWebhookReturn
     consumeVaultIdentity()
-    nav = go(nav, "/")
+    nav = go(rootVisit(nav), "/")
   task enterWebhookChat when waitingForWebhookSpace and not pending(spaceChosen) and not pending(inbox) and (webhookRosterReady or webhookSpaceUnavailable) key=vaultIdentityVisit
     after(1, openWebhookAfterSpace)
   action openWebhookAfterSpace
@@ -92,7 +93,7 @@ members App
         consumeVaultIdentity()
         notice = "Open the chat and try again."
         noticed = noticed + 1
-        nav = go(nav, "/")
+        nav = go(rootVisit(nav), "/")
   action consumeVaultIdentity
     vaultIdentity = noVaultIdentity()
 

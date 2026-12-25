@@ -1,7 +1,7 @@
 // One provider's connection: its key and the ids it needs besides, an OpenAI-compatible server's
 // address and model, or a subscription sign-in in the browser. A saved one lists the models whose
 // own settings can be set, and can be disconnected from Models.
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use Reply, Choice from "../shapes.contract"
 use ConnectionForm, CompatibleChoices, ModelEndpointPolicy, ModelHeaderInput, ModelHeaderValidation, Probe, Connected, SignInStart from "./shapes.contract"
 use ActionRow, SettingsPage, SettingsSection, SettingsRow, SettingsValue, SettingsButton, SettingsError from "../ui/settings.contract"
@@ -84,6 +84,7 @@ component ConnectionBody
   mutation probed as shape Probe
   mutation started as shape SignInStart then afterStart
   mutation browser as shape BrowserResult
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation finished as shape Connected refreshes form then afterFinish
   mutation cancelled as shape Reply
   derive baseUrl = baseUrlEdited ? baseUrlDraft : form.baseUrl
@@ -242,7 +243,10 @@ component ConnectionBody
     send probed = probeModels(form.providerKey, form.credentialId, baseUrl, apiKey, protocol, probeKey, editingHeaders, headerRows)
 
   action openSetup
-    send browser = openBrowser(url=form.setupUrl)
+    if browserStatus.available
+      send browser = openBrowser(url=form.setupUrl)
+    else
+      openURL(form.setupUrl)
   action signIn
     if not busy
       begin()
@@ -253,11 +257,17 @@ component ConnectionBody
   action afterStart
     if start.error == "" and start.loginId != ""
       loginId = start.loginId
-      send browser = openBrowser(url=start.url)
+      if browserStatus.available
+        send browser = openBrowser(url=start.url)
+      else
+        openURL(start.url)
       if start.mode == "device-code"
         send finished = finishModelSignIn(start.loginId, "", start.expires)
   action openSignInPage
-    send browser = openBrowser(url=start.url)
+    if browserStatus.available
+      send browser = openBrowser(url=start.url)
+    else
+      openURL(start.url)
   action editCode(v: string)
     code = v
   action submitCode

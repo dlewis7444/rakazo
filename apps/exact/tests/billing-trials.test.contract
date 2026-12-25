@@ -47,7 +47,7 @@ test "An owner can renew a cancelled trial with the yearly price shown"
   expect text "billing-price" == "$144.00 / year"
   expect tree missing "billing-renew-plan"
 
-test "A cancelled trial without a direct renewal offer opens the billing portal"
+test "A cancelled trial without a direct renewal offer opens the billing portal" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/billing/status" with 200 {"json":{"state":"trialing","access":true,"canManage":true,"hasCustomer":true,"canEndTrial":true,"cancelAtPeriodEnd":true}}
   answer fetch "https://rakazo.test/rpc/billing/portal" with 200 {"json":{"url":"https://checkout.example/billing"}}
   type "server" "rakazo.test"

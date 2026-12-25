@@ -1,5 +1,5 @@
 // The root file: the routes, who is signed in, and the signed-in app's navigation.
-use Page, Viewport, Session, Reply, Time from "./src/shapes.contract"
+use Page, Viewport, Session, Reply, Time, rootVisit from "./src/shapes.contract"
 use WebhookReturnRetry from "./src/vault/vault-identity.contract"
 use SignInOptions, SignInReply, SessionCheck, ProviderStart from "./src/auth/shapes.contract"
 use Inbox, RosterAvatarPhoto, Signals, ArchivedChats, Alert, chatOf, routedChat from "./src/inbox/shapes.contract"
@@ -166,7 +166,7 @@ component App
     webhookSignInReturning = top(nav).name == "vaultSignInReturn"
     consumeWebhookIdentity = consumeVaultIdentity
     pagePreviewSpace
-    scrollPagePreviews = page.platform == "macos" or (page.platform == "web" and viewport.pointer == "fine")
+    scrollPagePreviews = page.platform == "macos" or ((page.platform == "web" or page.platform == "linux") and viewport.pointer == "fine")
     pagesRevision
     speechRosterRevision = signals.roster
     inboxBots = inbox.bots
@@ -253,8 +253,9 @@ component App
   mutation codeRequested as shape Reply then afterCode
   derive serverText = server == "" ? session.server : server
   derive authBusy = pending(signedIn) or pending(resetRequested) or pending(codeRequested)
-  // A provider's sign-in returns to the app's own scheme, which a web page cannot receive.
-  derive signInOptions = page.platform == "web" ? SignInOptions(demo=options.demo, signUp=options.signUp,
+  // A provider's sign-in returns to the app's own scheme, which a web page cannot receive, nor a
+  // Linux build, whose desktop entry registers no scheme.
+  derive signInOptions = page.platform == "web" or page.platform == "linux" ? SignInOptions(demo=options.demo, signUp=options.signUp,
     reset=options.reset, password=options.password, emailCode=options.emailCode, providers=[], secondary=[]) : options
   derive chooser = (signInOptions.password and signInOptions.providers.length + signInOptions.secondary.length > 0
     and not emailStep and authMode != "forgot")
@@ -335,7 +336,7 @@ component App
     after(1, takeReturn)
   action takeReturn
     let location = top(nav).url
-    nav = go(nav, "/")
+    nav = go(rootVisit(nav), "/")
     if not session.signedIn and not pending(signedIn)
       sentEpoch = formEpoch
       send signedIn = finishProviderSignIn(location)
@@ -369,11 +370,11 @@ component App
     else if top(nav).name != "inbox" and top(nav).name != "shareArrival"
       if inviteLink(top(nav).url) or linkOpen
         heldLink = top(nav).url
-      nav = go(nav, "/")
+      nav = go(rootVisit(nav), "/")
   action inviteJoined(id: string)
     picked = ""
     send spaceChosen = chooseSpace(id)
-    nav = go(nav, "/")
+    nav = go(rootVisit(nav), "/")
   // Only the main window shows recent alerts for chats that are not open in front.
   state shownAlert = 0
   task notifyAlert when page.name == "main" and session.signedIn and signals.alerts > shownAlert key=`${shownAlert}:${signals.alerts}`
@@ -403,7 +404,7 @@ component App
   action chatRemoved
     picked = ""
     refresh inbox
-    nav = go(nav, "/")
+    nav = go(rootVisit(nav), "/")
 
   state query = ""
   state attempt = 0
@@ -676,7 +677,7 @@ component App
       nav = push(nav, path("chat", "bot", id))
     else
       pick(id)
-      nav = go(nav, "/")
+      nav = go(rootVisit(nav), "/")
   action groupDidChange
     refresh inbox
   action openPage(id: string)
@@ -694,7 +695,7 @@ component App
       nav = replace(nav, path("chat", kind, id))
     else
       pick(id)
-      nav = go(nav, "/")
+      nav = go(rootVisit(nav), "/")
   action takeComposerOffer(revision: number)
     if composerOffer.revision == revision
       composerOffer = ComposerOffer(chat="", scope="", pageId="", title="", text="", revision=revision)
@@ -820,13 +821,13 @@ component App
             else if not page.presented
               // The window's first picture is only its panes' ground, so a launch from kept answers
               // shows the window as soon as one without them, and draws the panes just after.
-              row navigationKey=`${e.id}` navigationBar="none" position="absolute" inset=0
+              row navigationKey=`${e.id}` navigationBar="none" navigationSplit="none" position="absolute" inset=0
                 background-color="background"
                 column width=(sidebarCollapsed ? "4.5rem" : "20rem") box-sizing="border-box" flex-shrink=0 background-color="sidebar" border-right="1px solid sidebar-border"
             else
-              row navigationKey=`${e.id}` navigationBar="none" position="absolute" inset=0
+              row navigationKey=`${e.id}` navigationBar="none" navigationSplit="none" position="absolute" inset=0
                 background-color="background" focusin=focusedIn focusout=focusedOut testId="window"
-                Sidebar(inbox=inbox, selected=picked, mini=sidebarCollapsed, toggleLayout=toggleSidebar, searching=searching, loading=pending(inbox),
+                Sidebar(scope=`${e.id}`, inbox=inbox, selected=picked, mini=sidebarCollapsed, toggleLayout=toggleSidebar, searching=searching, loading=pending(inbox),
                   failed=failed(inbox), query=query, time=time,
                   account=(session.name == "" ? session.email : session.name), search=search, toggleSearch=toggleSearch,
                   reload=reload, openNew=openNew, openNewGroup=openNewGroup, openNewSpace=openNewSpace,
@@ -856,17 +857,17 @@ component App
                       if routineBot == pickedChat.id
                         // A new routine and a saved one are separate forms, so neither keeps the other's draft.
                         if routinePicked == ""
-                          RoutineForm(place="panel", botId=pickedChat.id, routineId="", scheduling=false, deviceZone=time.timeZone,
+                          RoutineForm(scope=`${e.id}`, place="panel", botId=pickedChat.id, routineId="", scheduling=false, deviceZone=time.timeZone,
                             revision=routineRevision, changed=routineDidChange, chatIds=routineChatIds, openMessage=openRoutineMessage, back=backFromRoutinePanel)
                         else
-                          RoutineForm(place="panel", botId=pickedChat.id, routineId=routinePicked, scheduling=routineScheduling, deviceZone=time.timeZone,
+                          RoutineForm(scope=`${e.id}`, place="panel", botId=pickedChat.id, routineId=routinePicked, scheduling=routineScheduling, deviceZone=time.timeZone,
                             revision=routineRevision, changed=routineDidChange, chatIds=routineChatIds, openMessage=openRoutineMessage, back=backFromRoutinePanel)
                       else
-                        RightPanel(botId=pickedChat.id, chat=pickedChat, openComputer=openBotComputer(pickedChat.id), revision=signals.seq + signals.computerUpdates, time=time,
+                        RightPanel(scope=`${e.id}`, botId=pickedChat.id, chat=pickedChat, openComputer=openBotComputer(pickedChat.id), revision=signals.seq + signals.computerUpdates, time=time,
                           routineRevision=(routineRevision + signals.runs), openRoutine=openRoutinePanel(pickedChat.id),
                           openSaved=openSavedRoutinePanel(pickedChat.id), pagesRevision=signals.pages,
                           openPage=openPage, sharePage=openPageShare)
-                Commands(inbox=inbox, picked=picked, time=time, scheme=scheme, billing=session.billingEnabled, wallet=(session.walletProvider != ""), labs=session.labsAvailable, desktop=(page.platform != "web"), mac=(page.platform == "macos"),
+                Commands(scope=`${e.id}`, inbox=inbox, picked=picked, time=time, scheme=scheme, billing=session.billingEnabled, wallet=(session.walletProvider != ""), labs=session.labsAvailable, desktop=(page.platform != "web"), mac=(page.platform == "macos"),
                   canGoBack=canStepBackInChats, canGoForward=canStepForwardInChats, goBack=backInChats, goForward=forwardInChats,
                   modelPicker=session.modelPicker, dictationShortcut=(not phone and canDictateWithKeyboard), typing=((searching and not sidebarCollapsed) or focusedId == "composer"), pagesRevision=signals.pages, pick=pick, openNew=openNew, openNewGroup=openNewGroup, openNewSpace=openNewSpace, openApps=openApps,
                   openTemplates=openTemplatesOver, openImport=openAgentImport, openSearch=openSearch, openPage=openPage, openSettings=follow,

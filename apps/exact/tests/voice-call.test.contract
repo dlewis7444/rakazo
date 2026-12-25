@@ -165,7 +165,7 @@ test "Turning off call sounds leaves the outgoing greeting enabled"
   expect sound missing "assets/calls/warm-start.wav"
   expect sent renderReadAloud.2 == "Hello Ada, Research here."
 
-test "A recorded turn plays the closing cue after the microphone stops"
+test "A recorded turn plays the closing cue after the microphone stops" on web, macos, ios
   prefer permission.microphone granted
   answer stream "https://rakazo.test/rpc/threads/subscribe" method POST with 200
   answer fetch "https://rakazo.test/rpc/voice/status" with 200 {"json":{"configured":true,"ready":true,"transcribe":true,"provider":"voice-fixture","voiceId":"warm"}}
@@ -197,7 +197,7 @@ test "A recorded turn plays the closing cue after the microphone stops"
   expect sound has "assets/calls/warm-end.wav"
   expect sent sendVoiceTurn.1 == "What is the next item?"
 
-test "The waiting sound follows the turn cue and stops when its run is cancelled"
+test "The waiting sound follows the turn cue and stops when its run is cancelled" on web, macos, ios
   prefer permission.microphone granted
   answer stream "https://rakazo.test/rpc/threads/subscribe" method POST with 200
     event {"json":{"id":"cancelled","spaceId":"s1","threadId":"t1","botId":"b1","seq":3,"type":"run.cancelled","runId":"run-fixture","createdAt":"2026-01-01T09:01:00.000Z","payload":{}}} after 9000
@@ -242,7 +242,7 @@ test "The waiting sound follows the turn cue and stops when its run is cancelled
   clock data
   expect sent nextCallWaitingClip times == 2
 
-test "A routed view of the current call keeps just one waiting sound"
+test "A routed view of the current call keeps just one waiting sound" on web, macos, ios
   prefer permission.microphone granted
   answer stream "https://rakazo.test/rpc/threads/subscribe" method POST with 200
     event {"json":{"id":"ready","spaceId":"s1","threadId":"t1","botId":"b1","seq":2,"type":"thread.meta","createdAt":"2026-01-01T09:00:00.000Z","payload":{}}}
@@ -290,7 +290,7 @@ test "A routed view of the current call keeps just one waiting sound"
   clock data
   expect sent nextCallWaitingClip times == 3
 
-test "Waiting resumes on reconnect only while the run is still active"
+test "Waiting resumes on reconnect only while the run is still active" on web, macos, ios
   prefer permission.microphone granted
   answer stream "https://rakazo.test/rpc/threads/subscribe" method POST with 200
     event {"json":{"id":"ready","spaceId":"s1","threadId":"t1","botId":"b1","seq":2,"type":"thread.meta","createdAt":"2026-01-01T09:00:00.000Z","payload":{}}}

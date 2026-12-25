@@ -326,7 +326,7 @@ test "Editing the transcription endpoint clears its unsaved key and vocabulary"
   expect text "voice-stt-key" == ""
   expect text "voice-stt-vocabulary" == ""
 
-test "The device voice picker keeps a selected voice when it hides other languages"
+test "The device voice picker keeps a selected voice when it hides other languages" on web, macos, ios
   answer source speechSynthesisVoices with {"voices":[{"voiceURI":"fixture-english","name":"English voice","lang":"en-GB","localService":true,"default":true,"apple":null,"android":null},{"voiceURI":"fixture-spanish","name":"Spanish voice","lang":"es-MX","localService":true,"default":false,"apple":null,"android":null}]}
   type "server" "rakazo.test"
   type "email" "ada@rakazo.test"

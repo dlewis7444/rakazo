@@ -1,7 +1,8 @@
 use BillingBrowser, BillingChange, BillingRefresh, BillingSummary, OwnKeyChange, OwnKeyQuote, TrialRenewal from "./shapes.contract"
 use BillingComputerHours from "./computer-hours.contract"
+use Page from "../shapes.contract"
 use LinkRow from "../models/models.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use SettingsPage, SettingsSection, SettingsRow, SettingsValue, SettingsError, ActionRow from "../ui/settings.contract"
 
 component BillingPane
@@ -10,6 +11,8 @@ component BillingPane
     spaceId: string
     revision: number
     openReferral: action
+  inject
+    dialogScope: string
   state computerUsageSpace = ""
   state buy = false
   state amount = ""
@@ -26,6 +29,10 @@ component BillingPane
   resource billing = billingOverview(spaceId) with revision as shape BillingSummary else empty()
   mutation checkout as shape BillingBrowser then openCheckout
   mutation browser as shape BrowserResult then afterBrowser
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
+  resource page = exactPage() as shape Page
+  // Where checkout opened in the system browser, its plan reads again when the window is back in front.
+  state awayAtCheckout = false
   mutation refreshed as shape BillingRefresh refreshes billing
   mutation adjusted as shape BillingChange refreshes billing then afterMonthlyChange
   mutation planAdjusted as shape BillingChange refreshes billing then afterPlanChange
@@ -49,7 +56,7 @@ component BillingPane
   action askStartPlan
     trialAdjusted = none
     trialSpace = spaceId
-    showModal("billing-start-plan")
+    showModal(`billing-start-plan-${dialogScope}`)
   action startPlanNow
     if ready and not busy and trialSpace == spaceId and billing.canStartPlanNow
       send trialAdjusted = endBillingTrial(spaceId)
@@ -63,7 +70,7 @@ component BillingPane
     trialAdjusted = none
     trialSpace = spaceId
     renewal = offer
-    showModal("billing-renew-trial")
+    showModal(`billing-renew-trial-${dialogScope}`)
   action renewTrial
     if ready and not busy and trialSpace == spaceId and editingTrial and billing.trialRenewals.length > 0
       send trialAdjusted = renewBillingTrial(spaceId, renewal)
@@ -79,7 +86,7 @@ component BillingPane
   action askPlanChange(offer: OwnKeyChange)
     planQuote = offer
     quotedSpace = spaceId
-    showModal("billing-confirm-plan")
+    showModal(`billing-confirm-plan-${dialogScope}`)
   action savePlan
     if ready and not busy and quotedSpace == spaceId and planQuote.key != ""
       send planAdjusted = changeOwnKeyPlan(spaceId, planQuote.key, planQuote.quote)
@@ -125,7 +132,20 @@ component BillingPane
   action openCheckout
     if checkoutUrl != ""
       externalSpace = spaceId
-      send browser = openBrowser(url=checkoutUrl)
+      if browserStatus.available
+        send browser = openBrowser(url=checkoutUrl)
+      else
+        openURL(checkoutUrl)
+  task rememberCheckoutBlur when externalSpace == spaceId and not browserStatus.available and not page.hasFocus key=page.hasFocus
+    change(markCheckoutBlur)
+  task returnFromCheckout when awayAtCheckout and page.hasFocus key=page.hasFocus
+    after(1, returnedFromCheckout)
+  action markCheckoutBlur
+    awayAtCheckout = true
+  action returnedFromCheckout
+    awayAtCheckout = false
+    if externalSpace == spaceId
+      reloadBilling()
   action afterBrowser
     let dismissed = match browser { case some(r) => r.action == "dismissed", case none => false }
     if externalSpace == spaceId and dismissed
@@ -245,21 +265,21 @@ component BillingPane
               testId="billing-invite-friends")
         if problem != ""
           SettingsError(message=problem, testId="billing-error")
-      dialog id="billing-confirm-plan" role="alertdialog" aria-label=planQuote.callout
+      dialog id=`billing-confirm-plan-${dialogScope}` role="alertdialog" aria-label=planQuote.callout
         text planQuote.terms testId="billing-plan-change-terms"
-        button press=savePlan commandfor="billing-confirm-plan" command="close" testId="billing-confirm-plan-change"
+        button press=savePlan commandfor=`billing-confirm-plan-${dialogScope}` command="close" testId="billing-confirm-plan-change"
           text "Switch"
-        button commandfor="billing-confirm-plan" command="close"
+        button commandfor=`billing-confirm-plan-${dialogScope}` command="close"
           text "Cancel"
-      dialog id="billing-start-plan" role="alertdialog" aria-label="Start your plan now?"
+      dialog id=`billing-start-plan-${dialogScope}` role="alertdialog" aria-label="Start your plan now?"
         text "Your trial ends and your first payment is charged today."
-        button press=startPlanNow commandfor="billing-start-plan" command="close" testId="billing-confirm-start-plan"
+        button press=startPlanNow commandfor=`billing-start-plan-${dialogScope}` command="close" testId="billing-confirm-start-plan"
           text "Start plan"
-        button commandfor="billing-start-plan" command="close"
+        button commandfor=`billing-start-plan-${dialogScope}` command="close"
           text "Cancel"
-      dialog id="billing-renew-trial" role="alertdialog" aria-label="Renew plan?"
+      dialog id=`billing-renew-trial-${dialogScope}` role="alertdialog" aria-label="Renew plan?"
         text renewal.terms testId="billing-renew-terms"
-        button press=renewTrial commandfor="billing-renew-trial" command="close" testId="billing-confirm-renew-trial"
+        button press=renewTrial commandfor=`billing-renew-trial-${dialogScope}` command="close" testId="billing-confirm-renew-trial"
           text "Renew plan"
-        button commandfor="billing-renew-trial" command="close"
+        button commandfor=`billing-renew-trial-${dialogScope}` command="close"
           text "Cancel"

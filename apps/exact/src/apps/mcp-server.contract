@@ -1,6 +1,6 @@
 // An MCP server: added here, or one already saved, with how it stands, its settings, who can use
 // it, its sign-in and removing it. Stored secrets are never shown: a blank field keeps them.
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use Reply, Page from "../shapes.contract"
 use McpServerPage, McpDraft, McpAdded, McpCredentialFile, McpSignInStarted, AppCheck from "./shapes.contract"
 use ToolGroup, ToolPermissions from "./tool-permissions.contract"
@@ -26,6 +26,8 @@ component McpServerView
     signingIn: action
     stopped: action
     removed: action
+  inject
+    dialogScope: string
   resource page = exactPage() as shape Page
   state saves = 0
   state name = ""
@@ -60,6 +62,7 @@ component McpServerView
   mutation signIn as shape McpSignInStarted then afterSignIn
   mutation signOut as shape Reply then afterSave
   mutation browser as shape BrowserResult then check
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation checked as shape AppCheck then afterCheck
   mutation cancelled as shape Reply
   derive adding = serverId == ""
@@ -177,7 +180,7 @@ component McpServerView
   action test
     send tested = testMcpServer(spaceId, serverId)
   action askDelete
-    showModal("delete-server")
+    showModal(`delete-server-${dialogScope}`)
   action remove
     send deleted = removeMcpServer(spaceId, serverId)
   action afterDelete
@@ -189,7 +192,10 @@ component McpServerView
     if signInUrl != ""
       checks = 0
       signingIn(attempt)
-      send browser = openBrowser(url=signInUrl)
+      if browserStatus.available
+        send browser = openBrowser(url=signInUrl)
+      else
+        openURL(signInUrl)
   action check
     if watching and not nativeSignIn and not pending(checked)
       send checked = checkMcpServer(spaceId, serverId)
@@ -335,11 +341,11 @@ component McpServerView
                 testId="mcp-delete")
             SettingsButton(label=(adding ? "Add" : "Save"), kind="primary", enabled=canSave, press=save,
               testId="mcp-save")
-      dialog id="delete-server" role="alertdialog" aria-label=`Delete ${server.name}?`
+      dialog id=`delete-server-${dialogScope}` role="alertdialog" aria-label=`Delete ${server.name}?`
         text "Your bots will no longer have access to it."
-        button press=remove destructive=true commandfor="delete-server" command="close" testId="mcp-delete-confirm"
+        button press=remove destructive=true commandfor=`delete-server-${dialogScope}` command="close" testId="mcp-delete-confirm"
           text "Delete"
-        button commandfor="delete-server" command="close"
+        button commandfor=`delete-server-${dialogScope}` command="close"
           text "Cancel"
 
 // A labelled one-line field in a settings group. `secret` hides what is typed.

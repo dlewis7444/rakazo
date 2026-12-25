@@ -1,3 +1,4 @@
+use rootVisit from "../shapes.contract"
 use Welcome, ModelFunding from "./shapes.contract"
 use Created from "../bots/shapes.contract"
 use BillingSummary, Referral from "../billing/shapes.contract"
@@ -22,7 +23,7 @@ members App
   task finishCheckout when top(nav).name == "billingReturn" and not pending(session) and (not session.signedIn or (not pending(welcome) and not pending(inbox))) key=top(nav).id
     after(1, takeCheckoutReturn)
   action takeCheckoutReturn
-    nav = go(nav, "/")
+    nav = go(rootVisit(nav), "/")
     if billingSpace != "" and not pending(checkoutBilling)
       send checkoutBilling = fundFirstModel(billingSpace, true)
   action afterCheckoutReturn

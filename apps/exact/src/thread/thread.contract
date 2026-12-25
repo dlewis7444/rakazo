@@ -7,7 +7,7 @@ use AutomaticReply from "./auto-read-aloud.contract"
 use EmptyState from "exact:content"
 use RoutineChatWebhookDialog, WebhookIdentityDestination from "./routine-chat-webhook.contract"
 use ChartFrames, McpAppFrames, Row, Thread, Live, Kept, SetupMarks, ComposerIdentity, ReplyTarget, KeptFile, MentionPicker, Draft, Found, CardSignIn, CardCheck, StagedAttachments, ComputerRequestPreview from "./shapes.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use Avatar, ChatAvatar from "../ui/avatar.contract"
 use RoundAction, SmallButton, IconButton from "../ui/buttons.contract"
 use McpAppLinkPrompt from "./mcp-app-card.contract"
@@ -23,6 +23,8 @@ use QuoteSelectionButton, DraftQuotes from "./quote-selection.contract"
 use CallProgress, VoiceCallControls, VoiceCallView from "./voice-call.contract"
 
 component ThreadPane
+  provide
+    dialogScope = routeId
   members "./chart.contract"
   members "./routine-chat-webhook.contract"
   members "./page-card.contract"
@@ -356,7 +358,7 @@ component ThreadPane
     attachmentError = ""
     showPicker("attach")
   action dropFiles(event: DragEvent)
-    stageFiles(event.files)
+    stageFiles(event.files.map(file => file.path))
   action pasteFiles(event: ClipboardEvent)
     if event.files.length > 0
       if event.text != "" and not pending(sent)
@@ -364,7 +366,7 @@ component ThreadPane
         setRangeText("composer", event.text)
       else if canAttach
         preventDefault()
-      stageFiles(event.files)
+      stageFiles(event.files.map(file => file.path))
   action stageFiles(files: string[])
     if files.length > 0 and canAttach
       attachmentError = ""
@@ -488,7 +490,7 @@ component ThreadPane
     finding = false
     findQuery = ""
     marked = ""
-    close("peer-chat")
+    close(`peer-chat-${routeId}`)
     peerId = ""
   task landing when anchorId != "" key=firstId
     after(1, landed)
@@ -501,9 +503,9 @@ component ThreadPane
     viewing = src
     viewingName = name
     viewingFile = artifactId
-    showModal("picture-viewer")
+    showModal(`picture-viewer-${routeId}`)
   action closePicture
-    close("picture-viewer")
+    close(`picture-viewer-${routeId}`)
   action openFile(artifactId: string, name: string)
     if not pending(fetchedFile)
       fetchingFile = artifactId
@@ -634,6 +636,7 @@ component ThreadPane
   state signChecks = 0
   mutation cardStarted as shape CardSignIn refreshes thread then afterCardStart
   mutation cardBrowser as shape BrowserResult then checkCard
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation cardChecked as shape CardCheck refreshes thread then afterCardCheck
   derive cardError = signingKind != kind or signingId != id ? "" : match cardStarted { case some(r) => r.error, case none => "" } != "" ? match cardStarted { case some(r) => r.error, case none => "" } : match cardChecked { case some(r) => r.error, case none => "" }
   task cardWait when signingConnection != "" and not pending(cardChecked) key=signChecks
@@ -652,7 +655,10 @@ component ThreadPane
     else
       signingConnection = connection
       signChecks = 0
-      send cardBrowser = openBrowser(url=url)
+      if browserStatus.available
+        send cardBrowser = openBrowser(url=url)
+      else
+        openURL(url)
   action checkCard
     if signingConnection != "" and not pending(cardChecked)
       send cardChecked = cardSignedIn(signingKind, signingId, signingRow, signingConnection)
@@ -671,9 +677,9 @@ component ThreadPane
     peerId = botId
     peerName = name
     peerOpens = peerOpens + 1
-    showModal("peer-chat")
+    showModal(`peer-chat-${routeId}`)
   action closePeer
-    close("peer-chat")
+    close(`peer-chat-${routeId}`)
     peerId = ""
   action toggleSteps(rowId: string)
     openSteps = openSteps.includes(rowId) ? openSteps.filter(o => o != rowId) : openSteps.concat([rowId])
@@ -734,7 +740,7 @@ component ThreadPane
             text e
       McpAppLinkPrompt(request=pendingAppLink, confirm=confirmAppLink, cancel=clearAppLink)
       input id="file-save" display="none"
-      dialog id="picture-viewer" aria-label=viewingName padding=0 border="1px solid border" border-radius="radius.sheet"
+      dialog id=`picture-viewer-${routeId}` aria-label=viewingName padding=0 border="1px solid border" border-radius="radius.sheet"
         background-color="popover" color="popover-foreground" max-width="90vw" max-height="90vh" box-sizing="border-box"
         testId="picture-viewer"
         column gap=8 padding=12 min-width=0

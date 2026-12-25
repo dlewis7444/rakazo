@@ -1,6 +1,6 @@
 use Page from "../shapes.contract"
 use BillingBrowser, BillingRefresh, BillingSummary, OwnKeyOffer from "../billing/shapes.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use CreditStep from "./credits.contract"
 use LinkRow from "../models/models.contract"
 use SettingsPage, SettingsSection, SettingsRow, SettingsValue, SettingsError from "../ui/settings.contract"
@@ -22,6 +22,7 @@ component PlanStep
   derive opened = openedSpace == plan.spaceId
   mutation checkout as shape BillingBrowser then openCheckout
   mutation browser as shape BrowserResult then browserClosed
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation refreshed as shape BillingRefresh then checked
   derive busy = pending(checkout) or pending(browser) or pending(refreshed)
   derive checkoutError = match checkout { case some(r) => r.spaceId == plan.spaceId ? r.error : "", case none => "" }
@@ -49,7 +50,7 @@ component PlanStep
         changed()
       else
         openedSpace = plan.spaceId
-        if page.platform == "ios"
+        if page.platform == "ios" or not browserStatus.available
           openURL(result.url)
         else
           send browser = openBrowser(url=result.url)

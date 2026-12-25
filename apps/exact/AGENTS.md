@@ -1,5 +1,5 @@
 <!-- exact:begin (exact new writes this block; bun exact.mjs update rewrites it) -->
-# rakazo: an Exact app
+# rakazo-exact: an Exact app
 
 Run `bun exact.mjs --help` first to create `.exact/checkout`; set `EXACT=<checkout>` if needed.
 
@@ -15,6 +15,10 @@ section. Run `bun exact.mjs verify` when the features work, and `verify ios|andr
 phone app. When an iPhone app is ready to try, run `bun exact.mjs share` and send its link;
 repeat for each change the person should see. `bun exact.mjs help` lists the verbs, including
 app.json's `"commands"`.
+To look at your changes in the native app, keep `bun exact.mjs dev --ios` (or `--android`, `--mac`)
+running: a saved Contract or TypeScript change reloads the running app in place, in seconds, keeping
+its state where it can. Its first run takes a few minutes. Rebuild with that platform's `--run` only
+when native code changed.
 `bun exact.mjs update` refreshes files. Native verbs (`ios`, `mac`, `linux`, `android`, `windows`)
 name their platform in app.json on first use and build in a generated workspace;
 `update --without <platform>` stops shipping it.
@@ -32,9 +36,9 @@ whether notes are sent and whether to keep a diary; under `never`, skip all of t
 
 ## This app
 
-This is Rakazo Exact, the alpha client built with Exact, for macOS, iOS and web. Keep alpha setup in this folder and use
+This is Rakazo Exact, the alpha client built with Exact, for macOS, iOS, Linux and web. Keep alpha setup in this folder and use
 the shared Rakazo API. Use the Exact revision documented in `README.md` for verification. When
-updating that revision, verify the three supported hosts before changing the documented pin.
+updating that revision, verify the supported hosts before changing the documented pin.
 Only distribute a build or submit feedback to Exact when the user asks.
 
 Read `README.md` for the layout and its rules, and follow them: screens in `src/<feature>/`, their

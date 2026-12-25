@@ -90,7 +90,7 @@ component BotAppearance
   derive canSave = open and dirty and current(options) and not busy and photoProblem == ""
   derive pickerId = `bot-avatar-picker-${botId}`
   derive editorId = `bot-avatar-editor-${botId}`
-  derive desktop = page.platform == "web" or page.platform == "macos"
+  derive desktop = page.platform == "web" or page.platform == "macos" or page.platform == "linux"
   task focusWhenOpened when open and desktop key=scope
     after(1, focusEditor)
   derive problem = match saved { case some(outcome) => outcome.error, case none => "" }
@@ -140,15 +140,15 @@ component BotAppearance
       case none
   action dropPhoto(event: DragEvent)
     match first(event.files)
-      case some(path)
-        preparePhoto(path)
+      case some(file)
+        preparePhoto(file.path)
       case none
   action pastePhoto(event: ClipboardEvent)
     if open and not busy
       match first(event.files)
-        case some(path)
+        case some(file)
           preventDefault()
-          preparePhoto(path)
+          preparePhoto(file.path)
         case none
   action afterPhoto
     if open

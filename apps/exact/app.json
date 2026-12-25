@@ -19,13 +19,15 @@
         "minHeight": 520
       },
       "urlSchemes": ["rakazo-exact"]
-    }
+    },
+    "linux": {}
   },
   "deploy": {
     "store": {
       "web": "0",
       "ios": "0",
-      "macos": "0"
+      "macos": "0",
+      "linux": "0"
     }
   },
   "$schema": ".exact/checkout/scripts/app.schema.json",

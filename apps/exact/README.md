@@ -3,7 +3,7 @@
 Rakazo Exact is an alpha Rakazo client built with [Exact](https://github.com/expo/exact), Expo's
 framework with a Rust engine. The screens are written in its Contract language and the data code in
 TypeScript.
-One source builds a native iOS app, a native macOS app and a web app. It talks to the same API as
+One source builds a native iOS app, a native macOS app, a Linux desktop app and a web app. It talks to the same API as
 the other clients.
 
 This is a first version. It covers the core: sign in to a server (with email and a password or an emailed code, or a
@@ -147,7 +147,7 @@ notarization credentials. The iOS and web alpha still use their own build and di
 ## Run the macOS alpha
 
 Use an Apple silicon Mac with Xcode, Rust and Bun 1.4.2. See the
-[Exact prerequisites](https://github.com/expo/exact/blob/dd58f7527a7c7357dba3a450870738cd4c41bb30/README.md#quick-start)
+[Exact prerequisites](https://github.com/expo/exact/blob/6c5aa5ea7ce7436deecdc363df92dac5e390a3f2/README.md#quick-start)
 for the SDKs and toolchain. The local demo API also needs Docker and Rakazo's Node and pnpm
 toolchain.
 
@@ -156,7 +156,7 @@ Set up Exact once. Use the tested revision below, since Exact is still changing 
 ```sh
 git clone https://github.com/expo/exact.git
 cd exact
-git checkout dd58f7527a7c7357dba3a450870738cd4c41bb30
+git checkout 6c5aa5ea7ce7436deecdc363df92dac5e390a3f2
 bun scripts/exact.mjs setup
 ```
 
@@ -192,17 +192,35 @@ bun exact.mjs test web          # or test macos, test ios
 bun run build:web && bun run start  # build locally, then serve the static output
 ```
 
+## Run on Linux
+
+From `apps/exact`, with the same Exact checkout, `.env.local` and demo API, in a Wayland or X11
+desktop session:
+
+```sh
+bun exact.mjs linux       # builds target/host-dev/rakazo-exact-linux and its desktop entry
+bun exact.mjs test linux  # the tests, on a headless display
+```
+
+Run the binary the build prints. Exact's Linux host opens a Wayland window, or an X11 window when
+`DISPLAY` is set and no Wayland compositor is named.
+
 The Exact alpha builds with its own toolchain and is outside Rakazo's production build.
 
 ## Platform limits
 
-- Exact builds for iOS, macOS and the web. Its interface is currently in English.
-- Mac and iPhone can use the sign-in providers the server offers. The Exact browser build uses
-  email sign-in. Native passkey sign-in and enrollment need an association between the app and
+- Exact builds for iOS, macOS, Linux and the web. Its interface is currently in English.
+- Mac and iPhone can use the sign-in providers the server offers. The Exact browser build and
+  the Linux build use email sign-in: a provider's sign-in returns to the app's `rakazo-exact://`
+  scheme, which neither receives. Native passkey sign-in and enrollment need an association between the app and
   the server’s domain.
 - Foreground calls can ring while the relevant Space is open. This alpha has no credentials for
   delivery when the app is closed, so it cannot receive push notifications or ring in the background.
 - Long page previews scroll in the chat on a desktop. On a touch screen, tap the preview to open it.
+- Exact has no in-app browser on Linux, so sign-in, checkout and connection pages open in the
+  default browser and the app checks for the result itself, as it does after an iOS checkout.
+  Device voices, dictation and confirming your identity with a sign-in provider need a Mac or an
+  iPhone, and a `rakazo-exact://` link does not open the Linux app.
 - Attachment selection follows the server’s size limit up to just under 12 MiB, the Exact file
   reader’s limit.
 

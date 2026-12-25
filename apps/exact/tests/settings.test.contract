@@ -419,7 +419,7 @@ test "the account's passkeys are renamed and deleted" on web, macos
   clock data
   expect tree missing "passkey-pk1"
 
-test "Generating matching bot photos opens a saved draft without sending it"
+test "Generating matching bot photos opens a saved draft without sending it" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/me" with 200 {"json":{"userId":"u1","name":"Ada","email":"ada@rakazo.test","spaceId":"s1","botAvatarSet":"organic"}}
   answer fetch "https://rakazo.test/rpc/botAvatars/generation" with 200 {"json":{"available":true}}
   answer fetch "https://rakazo.test/rpc/botAvatars/createDesigner" with 200 {"json":{"id":"designer","name":"Avatar designer","spaceId":"s1"}}

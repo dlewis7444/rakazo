@@ -6,7 +6,7 @@ answer fetch "https://rakazo.test/rpc/spaces/list" with 200 {"json":{"current":{
 answer fetch "https://rakazo.test/rpc/models/list" with 200 {"json":[]}
 answer fetch "https://rakazo.test/rpc/models/credentials" with 200 {"json":[]}
 
-test "An own-key checkout keeps plan setup open until access is confirmed"
+test "An own-key checkout keeps plan setup open until access is confirmed" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/billing/status" with 200 {"json":{"access":false,"state":"none","hasCustomer":false,"canManage":true,"creditPurchasesEnabled":true,"byokTiers":[{"tier":"standard","name":"Standard","monthlyPriceCents":1000,"annualPriceCents":10000,"computerHours":40},{"tier":"pro","name":"Pro","monthlyPriceCents":3000,"annualPriceCents":30000,"computerHours":120}]}}
   answer fetch "https://rakazo.test/rpc/billing/selectFunding" with 200 {"json":{"ok":true,"url":"https://checkout.example/own-key"}}
   type "server" "rakazo.test"

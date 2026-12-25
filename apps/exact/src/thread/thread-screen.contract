@@ -29,6 +29,8 @@ component ThreadScreen
     openImport: action
     meetings: bool
     openMeetings: action
+  provide
+    dialogScope = `${entry.id}`
   inject
     callsAvailable: bool
     voiceCall: VoiceCallView

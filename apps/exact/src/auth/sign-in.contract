@@ -2,7 +2,7 @@
 // `mode` is "in", "up" or "forgot"; `sent` shows the email a sign-up or reset sent. A server that
 // lists sign-in providers offers them first (`chooser`), with email one choice among them; one
 // that offers emailed codes takes a blank password as asking for one (`codeStep` once it is sent).
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use SignInOptions, ProviderStart from "./shapes.contract"
 use PrimaryButton, SecondaryButton, TextButton from "../ui/buttons.contract"
 use TextField, FieldFrame, FieldLabel from "../ui/fields.contract"
@@ -36,6 +36,7 @@ component SignIn
   // A provider's page opens in the browser, held while this screen is shown, so signing in closes it.
   mutation started as shape ProviderStart then afterStart
   mutation browser as shape BrowserResult
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   derive startError = match started { case some(r) => r.error, case none => "" }
   derive shownError = error != "" ? error : startError
   derive working = busy or pending(started)
@@ -45,7 +46,10 @@ component SignIn
   action afterStart
     let url = match started { case some(r) => r.url, case none => "" }
     if url != ""
-      send browser = openBrowser(url=url)
+      if browserStatus.available
+        send browser = openBrowser(url=url)
+      else
+        openURL(url)
   derive usingCode = options.emailCode and mode != "forgot" and password == ""
   derive ready = codeStep ? code.trim() != "" : email.trim() != "" and (mode == "forgot" or password != "" or usingCode)
   derive submitLabel = (busy ? (mode == "in" ? "Signing in…" : "Working…")

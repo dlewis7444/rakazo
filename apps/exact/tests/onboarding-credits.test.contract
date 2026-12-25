@@ -24,7 +24,7 @@ test "Existing credits finish model setup"
   clock settle
   expect tree missing "welcome"
 
-test "A new credit plan finishes setup after the payment is confirmed"
+test "A new credit plan finishes setup after the payment is confirmed" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/billing/status" with 200 {"json":{"funding":null,"state":"none","hasCustomer":false,"balanceUsd":0,"canManage":true,"creditPurchasesEnabled":true}}
   answer fetch "https://rakazo.test/rpc/billing/purchaseCredits" with 200 {"json":{"url":"https://checkout.example/credits"}}
   type "server" "rakazo.test"

@@ -1,4 +1,4 @@
-use Reply from "../shapes.contract"
+use Reply, rootVisit from "../shapes.contract"
 use Inbox from "../inbox/shapes.contract"
 use SettingsError, SettingsPage, SettingsRow, SettingsSection, NavRow from "../ui/settings.contract"
 
@@ -87,7 +87,7 @@ members App
   action receiveShare
     if top(nav).name == "shareArrival" and arrivingFiles.pending == 0
       let entry = top(nav)
-      nav = go(nav, "/")
+      nav = go(rootVisit(nav), "/")
       send shareCaptured = captureShare(searchParam(entry, "title"), searchParam(entry, "text"), searchParam(entry, "url"), shareId(entry), arrivingFiles.files, arrivingFiles.dropped)
   action afterShareCapture
     let error = match shareCaptured { case some(r) => r.error, case none => "" }
@@ -122,7 +122,7 @@ members App
           nav = replace(nav, path("chat", shareKind, shareTarget))
         else
           pick(shareTarget)
-          nav = go(nav, "/")
+          nav = go(rootVisit(nav), "/")
   action cancelIncomingShare
     if not pending(sharePlaced) and not pending(shareDiscarded)
       discardedEntry = top(nav).id

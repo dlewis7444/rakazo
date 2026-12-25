@@ -173,7 +173,7 @@ component GroupSettings
       changed()
       done()
   action askDelete
-    showModal("delete-group")
+    showModal(`delete-group-${entry.id}`)
   action confirmDelete
     send deleted = deleteGroup(groupId)
   action afterDelete
@@ -227,10 +227,10 @@ component GroupSettings
               testId="group-save")
           if deleteError != "" and not busy
             SettingsError(message=deleteError, testId="group-delete-error")
-      dialog id="delete-group" role="alertdialog" aria-label=`Delete ${form.name}?`
+      dialog id=`delete-group-${entry.id}` role="alertdialog" aria-label=`Delete ${form.name}?`
         text "Bots and their own chats stay."
-        button press=confirmDelete destructive=true commandfor="delete-group" command="close"
+        button press=confirmDelete destructive=true commandfor=`delete-group-${entry.id}` command="close"
           testId="group-delete-confirm"
           text "Delete"
-        button commandfor="delete-group" command="close"
+        button commandfor=`delete-group-${entry.id}` command="close"
           text "Cancel"

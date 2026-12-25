@@ -64,7 +64,7 @@ component ArtifactsScreen
   action openFile(id: string)
     open(id, entry.id, (current(files) ? media : []))
   action askDelete
-    showModal("delete-artifact")
+    showModal(`delete-artifact-${entry.id}`)
   action confirmDelete
     send removed = removeArtifact(aimed)
   view
@@ -133,12 +133,12 @@ component ArtifactsScreen
         button press=askDelete destructive=true popovertarget="artifact-menu" popovertargetaction="hide"
           testId="artifact-menu-delete"
           text "Delete"
-      dialog id="delete-artifact" role="alertdialog" aria-label=`Delete "${target.name}"?`
+      dialog id=`delete-artifact-${entry.id}` role="alertdialog" aria-label=`Delete "${target.name}"?`
         text (target.versions > 1 ? `This deletes all ${target.versions} versions of this artifact. This can't be undone.` : "This can't be undone.")
-        button press=confirmDelete destructive=true commandfor="delete-artifact" command="close"
+        button press=confirmDelete destructive=true commandfor=`delete-artifact-${entry.id}` command="close"
           testId="artifact-delete-confirm"
           text "Delete"
-        button commandfor="delete-artifact" command="close"
+        button commandfor=`delete-artifact-${entry.id}` command="close"
           text "Cancel"
 
 // One file: a tap opens it, its button or a right-click opens its menu.

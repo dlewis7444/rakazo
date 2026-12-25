@@ -1,6 +1,6 @@
 // The app catalog: what is connected, what can be, and the way to change either. An app, a
 // server, a source or a plugin opens over the catalog in the same sheet, as the web's does.
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use EmptyState from "exact:content"
 use Page, Reply, Viewport from "../shapes.contract"
 use Apps, AppRow, Connecting, AppCheck, Owned, OwnedRow, PluginBrowse, Plugins, PluginRow, McpSignInStarted from "./shapes.contract"
@@ -26,6 +26,8 @@ component AppsScreen
     changed: action
     openMessaging: action
     back: action
+  provide
+    dialogScope = `${entry.id}`
   resource page = exactPage() as shape Page
   resource viewport = exactViewport() as shape Viewport
   // A wide dialog, as the other clients show: the window less a margin, up to 960 by 560, under the sheet's own title and button rows.
@@ -81,6 +83,7 @@ component AppsScreen
   resource browse = browsePlugins(plugins, query, category) as shape PluginBrowse else empty()
   mutation started as shape Connecting refreshes apps then afterStart
   mutation browser as shape BrowserResult then check
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   mutation checked as shape AppCheck then afterCheck
   mutation removed as shape Reply refreshes apps then afterRemove
   mutation foundConnected as shape McpSignInStarted then afterFound
@@ -187,7 +190,10 @@ component AppsScreen
       if foundUrl != ""
         watchingServer = foundId
         watchingAttempt = foundAttempt
-        send serverBrowser = openBrowser(url=foundUrl)
+        if browserStatus.available
+          send serverBrowser = openBrowser(url=foundUrl)
+        else
+          openURL(foundUrl)
   action serverAdded(id: string)
     ownedChanged = ownedChanged + 1
     changed()
@@ -233,7 +239,10 @@ component AppsScreen
     else
       waiting = startedId
       checks = 0
-      send browser = openBrowser(url=startedUrl)
+      if browserStatus.available
+        send browser = openBrowser(url=startedUrl)
+      else
+        openURL(startedUrl)
   action check
     if waiting != "" and connectingSpace == spaceId and not pending(checked)
       send checked = checkApp(connectingSpace, waiting)
@@ -256,7 +265,7 @@ component AppsScreen
     aimedSpace = spaceId
     aimedName = name
     aimedConnections = connectionIds
-    showModal("disconnect-app")
+    showModal(`disconnect-app-${entry.id}`)
   action disconnect
     if aimedSpace == spaceId
       send removed = disconnectApp(aimedSpace, aimedConnections)
@@ -392,12 +401,12 @@ component AppsScreen
         button press=startAdd("domain", "", false, "Search by domain") popovertarget="apps-add-menu" popovertargetaction="hide"
           testId="apps-add-domain"
           text "Search by domain"
-      dialog id="disconnect-app" role="alertdialog" aria-label=`Disconnect ${aimedName}?`
+      dialog id=`disconnect-app-${entry.id}` role="alertdialog" aria-label=`Disconnect ${aimedName}?`
         text "Your bots will no longer have access to it."
-        button press=disconnect destructive=true commandfor="disconnect-app" command="close"
+        button press=disconnect destructive=true commandfor=`disconnect-app-${entry.id}` command="close"
           testId="app-disconnect-confirm"
           text "Disconnect"
-        button commandfor="disconnect-app" command="close"
+        button commandfor=`disconnect-app-${entry.id}` command="close"
           text "Cancel"
 
 // The heading over a group of apps.

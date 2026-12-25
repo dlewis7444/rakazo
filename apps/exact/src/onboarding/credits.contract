@@ -1,7 +1,7 @@
 use Page from "../shapes.contract"
 use BillingBrowser, BillingSummary from "../billing/shapes.contract"
 use ModelFunding from "./shapes.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 use LinkRow from "../models/models.contract"
 use SettingsPage, SettingsSection, SettingsRow, SettingsError, ActionRow from "../ui/settings.contract"
 use PrimaryButton, TextButton from "../ui/buttons.contract"
@@ -37,6 +37,7 @@ component CreditStep
   mutation funding as shape ModelFunding then funded
   mutation checkout as shape BillingBrowser then openCheckout
   mutation browser as shape BrowserResult then afterCheckout
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   derive busy = pending(funding) or pending(checkout) or pending(browser)
   derive needsCredits = unfundedSpace == spaceId
   derive fundingError = match funding { case some(r) => r.spaceId == spaceId ? r.error : "", case none => "" }
@@ -59,7 +60,7 @@ component CreditStep
     let url = match checkout { case some(r) => r.spaceId == spaceId ? r.url : "", case none => "" }
     if url != ""
       checkoutSpace = spaceId
-      if page.platform == "ios"
+      if page.platform == "ios" or not browserStatus.available
         openURL(url)
       else
         send browser = openBrowser(url=url)

@@ -1,4 +1,4 @@
-use LabeledChoice, Page, Reply, Time from "../shapes.contract"
+use LabeledChoice, Page, Reply, Time, rootVisit from "../shapes.contract"
 use SettingsButton, SettingsError, SettingsPage, SettingsSection, SwitchRow from "../ui/settings.contract"
 
 shape CalendarAvailability
@@ -51,26 +51,28 @@ component MeetingCalendarScreen
   state share = false
   state attempted = ""
   derive saveError = attempted == "" ? "" : match saved { case some(r) => r.error, case none => "" }
-  derive browserSignIn = page.platform == "web" and not upcoming.connected ? match started { case some(r) => r.url, case none => "" } : ""
+  // Its sign-in returns to the app's own scheme, which the web and Linux cannot receive.
+  derive returnsByScheme = page.platform != "web" and page.platform != "linux"
+  derive browserSignIn = not returnsByScheme and not upcoming.connected ? match started { case some(r) => r.url, case none => "" } : ""
   derive authError = match started { case some(r) => r.error, case none => "" }
   derive disconnectError = match disconnected { case some(r) => r.error, case none => "" }
   derive busy = pending(saved) or pending(started) or pending(disconnected)
   action connect
     if not busy
-      send started = beginCalendarSignIn(botId, space, page.platform != "web")
+      send started = beginCalendarSignIn(botId, space, returnsByScheme)
   action continueCalendarInBrowser
     if browserSignIn != "" and not busy
       openURL(browserSignIn)
   action openCalendarSignIn
     let url = match started { case some(result) => result.url, case none => "" }
-    if url != "" and page.platform != "web"
+    if url != "" and returnsByScheme
       openURL(url)
   action confirmDisconnect
-    showModal("calendar-disconnect")
+    showModal(`calendar-disconnect-${entry.id}`)
   action dismissDisconnect
-    close("calendar-disconnect")
+    close(`calendar-disconnect-${entry.id}`)
   action disconnect
-    close("calendar-disconnect")
+    close(`calendar-disconnect-${entry.id}`)
     if not busy
       send disconnected = disconnectCalendar(space)
   action afterDisconnect
@@ -163,7 +165,7 @@ component MeetingCalendarScreen
           SettingsError(message=authError, testId="calendar-connect-error")
         if disconnectError != ""
           SettingsError(message=disconnectError, testId="calendar-disconnect-error")
-      dialog id="calendar-disconnect" aria-label="Disconnect calendar" padding=0 border="1px solid border"
+      dialog id=`calendar-disconnect-${entry.id}` aria-label="Disconnect calendar" padding=0 border="1px solid border"
         border-radius="radius.sheet" background-color="popover" color="popover-foreground" width="min(360px, 90vw)"
         column gap=16 padding=16
           text "Disconnect calendar?" role="heading" font-weight=600
@@ -183,7 +185,7 @@ members App
     after(1, dismissSignedOutCalendarReturn)
   action dismissSignedOutCalendarReturn
     if top(nav).name == "calendarSignInReturn" and not session.signedIn
-      nav = go(nav, "/")
+      nav = go(rootVisit(nav), "/")
   task returnFromCalendar when top(nav).name == "calendarSignInReturn" and session.signedIn and not pending(calendarAuthorization) key=top(nav).id
     after(1, finishCalendarAuthorization)
   action finishCalendarAuthorization
@@ -199,7 +201,7 @@ members App
           if result.error != ""
             notice = result.error
           if result.botId == "" or result.space == ""
-            nav = go(nav, "/")
+            nav = go(rootVisit(nav), "/")
           else if result.space == inbox.spaceId
             nav = replace(nav, path("meetingCalendar", result.botId))
             meetingCalendarChanged()
@@ -208,9 +210,9 @@ members App
             calendarReturnBot = result.botId
             chooseSpace(result.space)
           else
-            nav = go(nav, "/")
+            nav = go(rootVisit(nav), "/")
         case none
-          nav = go(nav, "/")
+          nav = go(rootVisit(nav), "/")
   task openCalendarAfterSpaceChange when top(nav).name == "calendarSignInReturn" and calendarReturnBot != "" and not pending(spaceChosen) and not pending(inbox) key=`${top(nav).id}:${inbox.spaceId}`
     after(1, settleCalendarReturn)
   action settleCalendarReturn
@@ -220,7 +222,7 @@ members App
         meetingCalendarChanged()
       else
         notice = "Open the original Space to manage its calendar."
-        nav = go(nav, "/")
+        nav = go(rootVisit(nav), "/")
   action openMeetingCalendar(botId: string)
     nav = push(nav, path("meetingCalendar", botId))
   action meetingCalendarChanged

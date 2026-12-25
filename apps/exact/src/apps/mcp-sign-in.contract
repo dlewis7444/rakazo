@@ -1,3 +1,4 @@
+use rootVisit from "../shapes.contract"
 shape McpSignInReturn
   id: string
   space: string
@@ -17,7 +18,7 @@ members App
         mcpSignInEntry = entry.id
         send mcpSignInReturn = finishMcpSignIn(entry.url)
       else
-        nav = go(nav, "/")
+        nav = go(rootVisit(nav), "/")
   action afterMcpSignInReturn
     if top(nav).id == mcpSignInEntry
       match mcpSignInReturn
@@ -26,12 +27,12 @@ members App
             notice = result.error
             noticed = noticed + 1
           if result.id == ""
-            nav = go(nav, "/")
+            nav = go(rootVisit(nav), "/")
           else
             let destination = result.chatId == "" ? path("appMcpServer", result.id) : result.chatKind == "group" ? path("linkGroup", result.chatId) : path("linkBot", result.chatId)
-            nav = push(go(nav, "/"), destination + `?space=${encodeURIComponent(result.space)}`)
+            nav = push(go(rootVisit(nav), "/"), destination + `?space=${encodeURIComponent(result.space)}`)
             appsDidChange()
             if result.chatId != ""
               botDidChange()
         case none
-          nav = go(nav, "/")
+          nav = go(rootVisit(nav), "/")

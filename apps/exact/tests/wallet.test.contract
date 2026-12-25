@@ -4,7 +4,7 @@ answer fetch "https://rakazo.test/api/auth/sign-in/email" with 200 {"token":"fix
 answer fetch "https://rakazo.test/rpc/me" with 200 {"json":{"userId":"u1","name":"Ada","email":"ada@rakazo.test","spaceId":"s1","paymentWalletProvider":{"id":"fixture","name":"Test Wallet"}}}
 answer fetch "https://rakazo.test/rpc/spaces/list" with 200 {"json":{"current":{"id":"s1","name":"Personal"},"spaces":[{"id":"s1","name":"Personal","bots":[],"groups":[]}]}}
 
-test "Wallet sign-in shows its code and recognizes a finished sign-in without a manual check"
+test "Wallet sign-in shows its code and recognizes a finished sign-in without a manual check" on web, macos, ios
   answer fetch "https://rakazo.test/rpc/paymentWallet/status" with 200 {"json":{"status":"disconnected"}}
   answer fetch "https://rakazo.test/rpc/paymentWallet/connect" with 200 {"json":{"status":"connecting","verificationUrl":"https://wallet.example/connect","userCode":"ABCD-EFGH","expiresAt":"2099-01-01T00:00:00.000Z"}}
   type "server" "rakazo.test"

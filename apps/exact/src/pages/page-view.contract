@@ -35,7 +35,7 @@ component PageScreen
     after(1, clearQuestion)
   action closeExpiredAction
     clearRequest()
-    close("page-action")
+    close(`page-action-${entry.id}`)
   action clearQuestion
     asking = PageQuestionRequest(space="", chatKind="", chatId="", frame="", id="", text="", nonce="")
   action hear(text: string)
@@ -54,7 +54,7 @@ component PageScreen
             confirmed = false
             actionError = ""
             sharingRequired = false
-            showModal("page-action")
+            showModal(`page-action-${entry.id}`)
       case none
         actionError = ""
   action clearRequest
@@ -128,9 +128,9 @@ component PageScreen
       else
         column flex=1 align-items="center" justify-content="center"
           progress aria-label="Loading"
-      dialog id="page-action" role="alertdialog" aria-label=actionTitle close=cancelAction testId="page-action"
+      dialog id=`page-action-${entry.id}` role="alertdialog" aria-label=actionTitle close=cancelAction testId="page-action"
         text request.text testId="page-action-content"
-        button press=confirmAction commandfor="page-action" command="close" testId="page-action-confirm"
+        button press=confirmAction commandfor=`page-action-${entry.id}` command="close" testId="page-action-confirm"
           text confirmLabel
-        button commandfor="page-action" command="close" testId="page-action-cancel"
+        button commandfor=`page-action-${entry.id}` command="close" testId="page-action-cancel"
           text "Cancel"

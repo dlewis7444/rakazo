@@ -13,7 +13,7 @@ members ThreadPane
   state quoteError = ""
   state quotingVisit = -1
   mutation pickedQuote as shape QuoteSelectionResult then addPickedQuote
-  derive quoteChord = page.platform == "macos" ? "Mod+L" : page.platform == "web" ? "Mod+Shift+L" : ""
+  derive quoteChord = page.platform == "macos" or page.platform == "linux" ? "Mod+L" : page.platform == "web" ? "Mod+Shift+L" : ""
   derive pickedExcerpt = match selectedExcerpts.at(0) { case some(excerpt) => excerpt, case none => SelectedExcerpt(rowId="", messageId="", text="") }
   derive canQuoteSelection = activeThreadKey == chatKey and showingThread and draftRestored and not pending(pickedQuote) and composer.id != "" and selectedExcerpts.length == 1 and pickedExcerpt.messageId != "" and shownRows.map(r => r.id == pickedExcerpt.rowId and r.quoteSource == pickedExcerpt.messageId).includes(true)
   action selectQuote(chat: string, rowId: string, messageId: string, selection: Selection)

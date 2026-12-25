@@ -4,7 +4,7 @@ use CopyRow from "../routines/routine-triggers.contract"
 use TextField from "../ui/fields.contract"
 use SettingsError from "../ui/settings.contract"
 use IconButton, SmallButton from "../ui/buttons.contract"
-use openBrowser, BrowserResult from "@exact/in-app-browser"
+use inAppBrowserStatus, openBrowser, BrowserResult, InAppBrowserStatus from "@exact/in-app-browser"
 
 shape WebhookConfirmation
   password: bool
@@ -85,6 +85,7 @@ component RoutineChatWebhook
   mutation codeAnswer as shape Reply then acceptCodeAnswer
   mutation signInAnswer as shape ProviderStart then openSignIn
   mutation browser as shape BrowserResult
+  resource browserStatus = inAppBrowserStatus() as shape InAppBrowserStatus
   derive busy = pending(keyAnswer) or pending(codeAnswer) or pending(signInAnswer) or pending(browser)
   derive confirming = confirmation.password or confirmation.emailCode or confirmation.signIn
   derive proofLabel = confirmation.password ? "Password" : "Code"
@@ -151,7 +152,10 @@ component RoutineChatWebhook
       case some(result)
         error = result.error
         if result.url != ""
-          send browser = openBrowser(url=result.url)
+          if browserStatus.available
+            send browser = openBrowser(url=result.url)
+          else
+            openURL(result.url)
       case none
   action copyValue(value: string)
     copyText(value)
